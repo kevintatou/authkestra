@@ -1,6 +1,6 @@
 use crate::auth::state::Identity;
-use time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 
 /// An authorization code issued at `/authorize`, pending exchange at
 /// `/token`.

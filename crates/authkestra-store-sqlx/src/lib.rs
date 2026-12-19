@@ -1672,10 +1672,10 @@ impl_opstore_sql! {
 mod postgres_tests {
     use super::*;
     use authkestra_op::code::{AuthorizationCode, AuthorizationCodeStore};
-    use time::{Duration, OffsetDateTime};
     use sqlx::postgres::PgPoolOptions;
     use testcontainers::{runners::AsyncRunner, ContainerAsync, ImageExt};
     use testcontainers_modules::postgres::Postgres;
+    use time::{Duration, OffsetDateTime};
 
     async fn setup_db() -> (SqlxOpStore<sqlx::Postgres>, ContainerAsync<Postgres>) {
         let container = Postgres::default()
@@ -2035,12 +2035,18 @@ mod postgres_tests {
         let (mut store, _c) = setup_db().await;
 
         assert!(store
-            .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() - Duration::seconds(5))
+            .check_and_record_dpop_jti(
+                "jti-expired",
+                OffsetDateTime::now_utc() - Duration::seconds(5)
+            )
             .await
             .unwrap());
         assert!(
             store
-                .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() + Duration::seconds(60))
+                .check_and_record_dpop_jti(
+                    "jti-expired",
+                    OffsetDateTime::now_utc() + Duration::seconds(60)
+                )
                 .await
                 .unwrap(),
             "an expired jti must be reclaimable"
@@ -2168,8 +2174,8 @@ mod postgres_tests {
 mod sqlite_tests {
     use super::*;
     use authkestra_op::code::{AuthorizationCode, AuthorizationCodeStore};
-    use time::{Duration, OffsetDateTime};
     use sqlx::sqlite::SqlitePoolOptions;
+    use time::{Duration, OffsetDateTime};
 
     async fn setup_db() -> SqlxOpStore<sqlx::Sqlite> {
         let pool = SqlitePoolOptions::new()
@@ -2628,16 +2634,63 @@ mod sqlite_tests {
         let mut store = setup_db().await;
 
         assert!(store
-            .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() - Duration::seconds(1))
+            .check_and_record_dpop_jti(
+                "jti-expired",
+                OffsetDateTime::now_utc() - Duration::seconds(1)
+            )
             .await
             .unwrap());
         assert!(
             store
-                .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() + Duration::seconds(60))
+                .check_and_record_dpop_jti(
+                    "jti-expired",
+                    OffsetDateTime::now_utc() + Duration::seconds(60)
+                )
                 .await
                 .unwrap(),
             "an expired jti must be reclaimable"
         );
+    }
+
+    /// Existing UTC rows must survive switching from chrono's numeric offset
+    /// to time's Z suffix, including comparisons within the same second.
+    #[tokio::test]
+    async fn test_sqlite_legacy_dpop_timestamp_compatibility() {
+        use authkestra_op::store::OpStore;
+        use time::format_description::well_known::Rfc3339;
+
+        let mut store = setup_db().await;
+        let now = OffsetDateTime::now_utc();
+        let future = now + Duration::seconds(60);
+        let past = now - Duration::seconds(60);
+        for (jti, expiry) in [("legacy-future", future), ("legacy-past", past)] {
+            let legacy = expiry.format(&Rfc3339).unwrap().replace('Z', "+00:00");
+            sqlx::query("INSERT INTO authkestra_oauth_dpop_jti (jti, expires_at) VALUES (?, ?)")
+                .bind(jti)
+                .bind(legacy)
+                .execute(&store.pool)
+                .await
+                .unwrap();
+        }
+
+        assert!(!store
+            .check_and_record_dpop_jti("legacy-future", future)
+            .await
+            .unwrap());
+        assert!(store
+            .check_and_record_dpop_jti("legacy-past", future)
+            .await
+            .unwrap());
+
+        let expired: bool = sqlx::query_scalar(
+            "SELECT replace(?1, 'Z', '+00:00') <= replace(?2, 'Z', '+00:00')",
+        )
+        .bind("2025-01-02T03:04:05.5+00:00")
+        .bind("2025-01-02T03:04:05Z")
+        .fetch_one(&store.pool)
+        .await
+        .unwrap();
+        assert!(!expired, "a future fractional timestamp must not be reclaimed");
     }
 
     /// The guarantee the single-statement upsert exists for. A
@@ -2799,10 +2852,10 @@ mod sqlite_tests {
 mod mysql_tests {
     use super::*;
     use authkestra_op::code::{AuthorizationCode, AuthorizationCodeStore};
-    use time::{Duration, OffsetDateTime};
     use sqlx::mysql::MySqlPoolOptions;
     use testcontainers::{runners::AsyncRunner, ContainerAsync, ImageExt};
     use testcontainers_modules::mysql::Mysql;
+    use time::{Duration, OffsetDateTime};
 
     async fn setup_db() -> (SqlxOpStore<sqlx::MySql>, ContainerAsync<Mysql>) {
         let container = Mysql::default()
@@ -3219,12 +3272,18 @@ mod mysql_tests {
         let (mut store, _c) = setup_db().await;
 
         assert!(store
-            .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() - Duration::seconds(5))
+            .check_and_record_dpop_jti(
+                "jti-expired",
+                OffsetDateTime::now_utc() - Duration::seconds(5)
+            )
             .await
             .unwrap());
         assert!(
             store
-                .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() + Duration::seconds(60))
+                .check_and_record_dpop_jti(
+                    "jti-expired",
+                    OffsetDateTime::now_utc() + Duration::seconds(60)
+                )
                 .await
                 .unwrap(),
             "an expired jti must be reclaimable"

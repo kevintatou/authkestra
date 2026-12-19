@@ -13,10 +13,10 @@ use authkestra_mcp::{
     RPC_PARAMETER_MISMATCH, RPC_PARSE_ERROR, RPC_STEP_UP_REQUIRED, RPC_TOKEN_REPLAY_OR_EXPIRED,
     RPC_UNAUTHORIZED,
 };
-use time::OffsetDateTime;
 use serde_json::json;
 use std::collections::HashMap;
 use std::sync::Arc;
+use time::OffsetDateTime;
 
 fn make_identity(scopes: &[&str], auth_time_ago_secs: i64, step_up: bool) -> Identity {
     let mut attrs = HashMap::new();

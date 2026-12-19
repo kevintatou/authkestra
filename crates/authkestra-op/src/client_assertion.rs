@@ -42,13 +42,13 @@ use async_trait::async_trait;
 /// `AuthorizationCodeStore::consume_code`.
 pub use authkestra_engine::store::traits::{ClientAssertionStore, NoClientAssertionStore};
 use base64::Engine;
-use time::OffsetDateTime;
 use jsonwebtoken::jwk::{AlgorithmParameters, EllipticCurve, Jwk};
 use jsonwebtoken::{Algorithm, DecodingKey, Validation};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+use time::OffsetDateTime;
 
 /// The only `client_assertion_type` this OP accepts (RFC 7523 §2.2).
 ///
@@ -433,7 +433,9 @@ pub fn verify_client_assertion(
         }
     };
 
-    if expires_at > OffsetDateTime::now_utc() + time::Duration::seconds(MAX_CLIENT_ASSERTION_LIFETIME_SECS) {
+    if expires_at
+        > OffsetDateTime::now_utc() + time::Duration::seconds(MAX_CLIENT_ASSERTION_LIFETIME_SECS)
+    {
         tracing::warn!(
             client_id = %client.client_id,
             "client assertion exp is further out than MAX_CLIENT_ASSERTION_LIFETIME_SECS"
@@ -762,7 +764,9 @@ pub(crate) mod tests {
         let client = test_client(Some(jwks_of(&[&key])));
         let mut claims = good_claims();
         // Beyond jsonwebtoken's 60s default leeway.
-        claims["exp"] = Value::from((OffsetDateTime::now_utc() - time::Duration::seconds(600)).unix_timestamp());
+        claims["exp"] = Value::from(
+            (OffsetDateTime::now_utc() - time::Duration::seconds(600)).unix_timestamp(),
+        );
         let assertion = sign_assertion(&key, None, claims, Algorithm::ES256);
 
         assert!(matches!(
@@ -790,7 +794,8 @@ pub(crate) mod tests {
         let key = generate_test_key(None);
         let client = test_client(Some(jwks_of(&[&key])));
         let mut claims = good_claims();
-        claims["exp"] = Value::from((OffsetDateTime::now_utc() + time::Duration::days(3650)).unix_timestamp());
+        claims["exp"] =
+            Value::from((OffsetDateTime::now_utc() + time::Duration::days(3650)).unix_timestamp());
         let assertion = sign_assertion(&key, None, claims, Algorithm::ES256);
 
         assert!(

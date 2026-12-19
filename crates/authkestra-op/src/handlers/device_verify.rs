@@ -127,8 +127,8 @@ mod tests {
 
     use super::*;
     use crate::device::DeviceCodeSession;
-    use time::{Duration, OffsetDateTime};
     use std::collections::HashMap;
+    use time::{Duration, OffsetDateTime};
 
     #[tokio::test]
     async fn test_handle_device_verify_approve() {

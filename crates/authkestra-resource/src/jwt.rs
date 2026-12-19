@@ -1538,10 +1538,9 @@ pub async fn verify_dpop_binding_with_nonces(
     // (`iat + max_age`) whenever this request is processed even slightly
     // after `iat`, opening a real, if narrow, replay window. The extra
     // second guards the exact boundary instant itself.
-    let iat_dt =
-        time::OffsetDateTime::from_unix_timestamp(verified.iat).map_err(|_| {
-            ValidationError::InvalidToken("invalid DPoP proof iat timestamp".to_string())
-        })?;
+    let iat_dt = time::OffsetDateTime::from_unix_timestamp(verified.iat).map_err(|_| {
+        ValidationError::InvalidToken("invalid DPoP proof iat timestamp".to_string())
+    })?;
     let expires_at = iat_dt
         + time::Duration::seconds(crate::dpop::DPOP_PROOF_MAX_AGE_SECS)
         + time::Duration::seconds(1);

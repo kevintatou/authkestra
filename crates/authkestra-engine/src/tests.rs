@@ -549,7 +549,8 @@ mod authenticate_error_paths {
     fn mfa_token<S, T>(engine: &Engine<S, T>, sub: &str, mfa_pending: bool) -> String {
         let mut claims = crate::auth::state::MfaTokenClaims::new(
             sub,
-            (time::OffsetDateTime::now_utc() + time::Duration::minutes(10)).unix_timestamp() as usize,
+            (time::OffsetDateTime::now_utc() + time::Duration::minutes(10)).unix_timestamp()
+                as usize,
             "password",
         );
         // `new` sets the only value a real MFA token carries; assigning here
@@ -718,7 +719,8 @@ mod authenticate_error_paths {
     ) -> String {
         let mut claims = crate::auth::state::MfaTokenClaims::new(
             sub,
-            (time::OffsetDateTime::now_utc() + time::Duration::minutes(10)).unix_timestamp() as usize,
+            (time::OffsetDateTime::now_utc() + time::Duration::minutes(10)).unix_timestamp()
+                as usize,
             primary_method,
         );
         claims.mfa_pending = mfa_pending;

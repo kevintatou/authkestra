@@ -7,8 +7,8 @@ use authkestra_op::client::{ClientRegistration, GrantType, TokenEndpointAuthMeth
 use authkestra_op::code::AuthorizationCode;
 use authkestra_op::device::{DeviceCodeSession, DeviceCodeStatus};
 use authkestra_op::refresh::RefreshToken;
-use time::{OffsetDateTime, PrimitiveDateTime, UtcOffset};
 use diesel::prelude::*;
+use time::{OffsetDateTime, PrimitiveDateTime, UtcOffset};
 
 fn to_naive(dt: OffsetDateTime) -> PrimitiveDateTime {
     let dt = dt.to_offset(UtcOffset::UTC);

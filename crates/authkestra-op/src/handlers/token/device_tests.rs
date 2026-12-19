@@ -6,8 +6,8 @@ use crate::device::{DeviceCodeSession, DeviceCodeStatus, DeviceCodeStore};
 use crate::handlers::token::tests::{test_config, test_tokens};
 
 use authkestra_engine::auth::state::Identity;
-use time::{Duration, OffsetDateTime};
 use std::collections::HashMap;
+use time::{Duration, OffsetDateTime};
 
 fn default_device_req(device_code: &str) -> TokenRequest {
     TokenRequest {

@@ -10,9 +10,9 @@ use crate::attestation::{
 use crate::error::OpError;
 use authkestra_engine::token::TokenManager;
 use base64::Engine;
-use time::{Duration, OffsetDateTime};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use time::{Duration, OffsetDateTime};
 
 /// The wire `typ` header on every attestation this crate issues (spec
 /// §3.3). Shared as a constant so enrolment and re-issuance can never
@@ -334,7 +334,8 @@ async fn issue_challenge(
     rand::RngCore::fill_bytes(&mut rand::rng(), &mut buf);
     let challenge = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(buf);
 
-    let expires_at = OffsetDateTime::now_utc() + Duration::seconds(config.challenge_ttl_secs as i64);
+    let expires_at =
+        OffsetDateTime::now_utc() + Duration::seconds(config.challenge_ttl_secs as i64);
 
     challenges
         .store_challenge(EnrolmentChallenge {
@@ -422,7 +423,8 @@ pub async fn handle_complete_challenge(
     Ok(AttestationResponse {
         attestation,
         expires_in: config.attestation_ttl_secs,
-        reissue_after: OffsetDateTime::now_utc() + Duration::seconds(config.attestation_reissue_after_secs as i64),
+        reissue_after: OffsetDateTime::now_utc()
+            + Duration::seconds(config.attestation_reissue_after_secs as i64),
     })
 }
 

@@ -232,8 +232,8 @@ mod tests {
     use crate::caep::{CaepMetadata, CredentialChange, CredentialType, SessionRevoked};
     use authkestra_engine::auth::state::Identity;
     use authkestra_engine::auth::{AuthError, Session};
-    use authkestra_engine::time::{Duration, OffsetDateTime};
     use authkestra_engine::store::memory::MemoryStore;
+    use authkestra_engine::time::{Duration, OffsetDateTime};
     use std::collections::BTreeMap;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;

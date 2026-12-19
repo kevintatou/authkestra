@@ -16,9 +16,9 @@
 //! See [`mint_client_assertion`] for the minting logic itself.
 
 use crate::auth::error::AuthError;
-use time::OffsetDateTime;
 use jsonwebtoken::{Algorithm, EncodingKey, Header};
 use serde::Serialize;
+use time::OffsetDateTime;
 
 /// The `client_assertion_type` value RFC 7523 §2.2 requires when presenting
 /// a `private_key_jwt` assertion at a token endpoint.

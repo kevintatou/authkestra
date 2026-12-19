@@ -15,12 +15,12 @@ use crate::error::OpError;
 use async_trait::async_trait;
 use authkestra_engine::store::{AtomicConsume, KvStore};
 use base64::Engine;
-use time::OffsetDateTime;
 use jsonwebtoken::jwk::{AlgorithmParameters, EllipticCurve, Jwk, ThumbprintHash};
 use jsonwebtoken::{Algorithm, DecodingKey, Validation};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::time::Duration;
+use time::OffsetDateTime;
 
 /// Distinguishes a real end-user device from a backend service asserting it
 /// has verified one (spec §5.6.1). Carried through the enrolment ceremony

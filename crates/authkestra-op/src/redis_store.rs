@@ -1,7 +1,7 @@
 use crate::client_assertion::ClientAssertionStore;
 use async_trait::async_trait;
-use time::OffsetDateTime;
 use redis::aio::ConnectionManager;
+use time::OffsetDateTime;
 
 /// A Redis-backed store for client assertions to prevent replay attacks.
 #[derive(Clone)]

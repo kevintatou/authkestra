@@ -12,10 +12,10 @@ use authkestra_engine::auth::state::Identity;
 use authkestra_example_seaorm::{client, SeaOrmOpStore};
 use authkestra_op::client::ClientStore;
 use authkestra_op::code::{AuthorizationCode, AuthorizationCodeStore};
-use time::{Duration, OffsetDateTime};
 use sea_orm::{ActiveValue, EntityTrait};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
+use time::{Duration, OffsetDateTime};
 
 fn temp_db_path() -> std::path::PathBuf {
     static COUNTER: AtomicU64 = AtomicU64::new(0);

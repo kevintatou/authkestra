@@ -1,6 +1,6 @@
 use crate::auth::state::Identity;
-use time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 
 /// Represents a stored refresh token.
 #[derive(Debug, Clone, Serialize, Deserialize)]

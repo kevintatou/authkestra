@@ -5,8 +5,8 @@ use crate::error::OpError;
 use crate::store::OpStore;
 use authkestra_engine::auth::state::{Identity, IDENTITY_ATTR_AUTH_TIME};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use time::{Duration, OffsetDateTime};
 use rand::RngCore;
+use time::{Duration, OffsetDateTime};
 
 /// Represents an incoming OAuth2/OIDC authorization request.
 #[derive(Debug, serde::Deserialize)]
@@ -359,7 +359,8 @@ pub async fn handle_authorize(
         URL_SAFE_NO_PAD.encode(code_bytes)
     };
 
-    let expires_at = OffsetDateTime::now_utc() + Duration::seconds(config.authorization_code_ttl_secs);
+    let expires_at =
+        OffsetDateTime::now_utc() + Duration::seconds(config.authorization_code_ttl_secs);
 
     let mut auth_code = AuthorizationCode::new(
         code_val.clone(),

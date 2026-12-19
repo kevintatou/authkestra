@@ -14,8 +14,8 @@ use authkestra_engine::store::memory::MemoryStore;
 use authkestra_engine::store::KvStore;
 use authkestra_engine::token::{Audience, Claims};
 use base64::Engine;
-use time::{Duration, OffsetDateTime};
 use std::collections::HashMap;
+use time::{Duration, OffsetDateTime};
 
 const AUDIENCES: [&str; 2] = ["api-a", "api-b"];
 

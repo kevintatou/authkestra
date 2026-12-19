@@ -10,10 +10,10 @@ use axum::{
     body::Body,
     http::{header, Request, StatusCode},
 };
-use time::{Duration, OffsetDateTime};
 use jsonwebtoken::{encode, Algorithm, DecodingKey, EncodingKey, Header};
 use serde_json::json;
 use std::sync::Arc;
+use time::{Duration, OffsetDateTime};
 use tower::ServiceExt;
 
 const ISSUER: &str = "https://idp.example.com/";

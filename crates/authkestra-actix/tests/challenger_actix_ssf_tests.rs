@@ -7,10 +7,10 @@ use authkestra_ssf::{
     session::SessionRevocationHandler, PushReceiver, SetVerifier, EVENT_TYPE_CREDENTIAL_CHANGE,
     SET_MEDIA_TYPE,
 };
-use time::{Duration, OffsetDateTime};
 use jsonwebtoken::{encode, Algorithm, DecodingKey, EncodingKey, Header};
 use serde_json::json;
 use std::sync::Arc;
+use time::{Duration, OffsetDateTime};
 
 const ISSUER: &str = "https://idp.example.com/";
 const AUDIENCE: &str = "https://sp.example.com/caep";

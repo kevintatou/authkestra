@@ -9,10 +9,10 @@ use crate::store::OpStore;
 use authkestra_engine::token::cert_binding::x5t_s256_thumbprint;
 use authkestra_engine::token::{sanitize_identity_for_scopes, Audience, Claims, TokenManager};
 use base64::Engine;
-use time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 use sha2::Digest;
 use std::collections::HashMap;
+use time::OffsetDateTime;
 
 /// Helper to check if a space-delimited scope string contains an exact scope token.
 pub(crate) fn has_scope(scope: &str, target: &str) -> bool {
@@ -2270,8 +2270,8 @@ mod tests {
     use authkestra_engine::auth::state::Identity;
     use authkestra_engine::store::KvStore;
     use authkestra_engine::token::TokenManager;
-    use time::{Duration, OffsetDateTime};
     use std::collections::HashMap;
+    use time::{Duration, OffsetDateTime};
 
     pub(crate) fn test_config(token_exchange_enabled: bool) -> OpConfig {
         OpConfig {
@@ -6333,7 +6333,10 @@ mod tests {
 
             assert!(
                 store
-                    .check_and_record_dpop_jti("jti-n1", OffsetDateTime::now_utc() + Duration::minutes(1))
+                    .check_and_record_dpop_jti(
+                        "jti-n1",
+                        OffsetDateTime::now_utc() + Duration::minutes(1)
+                    )
                     .await
                     .unwrap(),
                 "the refused proof's jti must not have been recorded"

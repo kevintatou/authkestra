@@ -259,13 +259,12 @@ async fn verify_dpop_binding<S: OpStore + ?Sized>(
     // slightly after `iat`, leaving a narrow but real replay window. Same
     // reasoning, and the same `+ 1s` boundary guard, as the `/token` and
     // resource-server paths.
-    let iat_dt =
-        time::OffsetDateTime::from_unix_timestamp(verified.iat).map_err(|_| {
-            UserInfoErrorResponse {
-                error: "invalid_token".to_string(),
-                error_description: "The DPoP proof is invalid".to_string(),
-            }
-        })?;
+    let iat_dt = time::OffsetDateTime::from_unix_timestamp(verified.iat).map_err(|_| {
+        UserInfoErrorResponse {
+            error: "invalid_token".to_string(),
+            error_description: "The DPoP proof is invalid".to_string(),
+        }
+    })?;
     let expires_at = iat_dt
         + time::Duration::seconds(crate::dpop::DPOP_PROOF_MAX_AGE_SECS)
         + time::Duration::seconds(1);

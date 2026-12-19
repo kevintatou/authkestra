@@ -2,8 +2,8 @@ use crate::config::OpConfig;
 use crate::device::{DeviceCodeSession, DeviceCodeStatus};
 use crate::store::OpStore;
 use base64::Engine;
-use time::{Duration, OffsetDateTime};
 use serde::{Deserialize, Serialize};
+use time::{Duration, OffsetDateTime};
 
 /// Request payload for the device authorization endpoint.
 #[derive(Debug, Deserialize)]

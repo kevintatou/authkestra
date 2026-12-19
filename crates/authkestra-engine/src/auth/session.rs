@@ -165,8 +165,8 @@ mod tests {
     use super::*;
     use crate::store::memory::MemoryStore;
     use crate::store::KvStore;
-    use time::{Duration, OffsetDateTime};
     use std::collections::HashMap;
+    use time::{Duration, OffsetDateTime};
 
     /// Verifies that `SessionConfig::default` generates distinct random keys and redacts Debug output.
     #[test]

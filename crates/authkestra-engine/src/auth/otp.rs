@@ -487,8 +487,9 @@ where
                 actual_id = %consumed.challenge_id,
                 "otp rejected: challenge was replaced by concurrent mint; restoring new challenge"
             );
-            let remaining_secs =
-                (consumed.expires_at - time::OffsetDateTime::now_utc().unix_timestamp()).max(1) as u64;
+            let remaining_secs = (consumed.expires_at
+                - time::OffsetDateTime::now_utc().unix_timestamp())
+            .max(1) as u64;
             if let Err(e) = self
                 .store
                 .insert_if_absent(&key, consumed, Duration::from_secs(remaining_secs))
