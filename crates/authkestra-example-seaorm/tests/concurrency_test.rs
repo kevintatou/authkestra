@@ -12,7 +12,7 @@ use authkestra_engine::auth::state::Identity;
 use authkestra_example_seaorm::{client, SeaOrmOpStore};
 use authkestra_op::client::ClientStore;
 use authkestra_op::code::{AuthorizationCode, AuthorizationCodeStore};
-use chrono::{Duration, Utc};
+use time::{Duration, OffsetDateTime};
 use sea_orm::{ActiveValue, EntityTrait};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -76,7 +76,7 @@ async fn consume_code_is_atomic_under_concurrent_redemption() {
             username: None,
             attributes: HashMap::new(),
         },
-        Utc::now() + Duration::minutes(10),
+        OffsetDateTime::now_utc() + Duration::minutes(10),
         false,
     );
     seed_store.store_code(code).await.unwrap();

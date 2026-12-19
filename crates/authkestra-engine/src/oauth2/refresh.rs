@@ -1,5 +1,5 @@
 use crate::auth::state::Identity;
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 
 /// Represents a stored refresh token.
@@ -15,7 +15,8 @@ pub struct RefreshToken {
     /// The scopes granted to this token.
     pub scope: String,
     /// When this token expires.
-    pub expires_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub expires_at: OffsetDateTime,
     /// The RFC 7638 thumbprint of the DPoP key this token is bound to
     /// (RFC 9449 §5), if the request that minted it presented a DPoP proof.
     ///
@@ -45,7 +46,7 @@ impl RefreshToken {
         client_id: String,
         identity: Identity,
         scope: String,
-        expires_at: DateTime<Utc>,
+        expires_at: OffsetDateTime,
         jkt: Option<String>,
     ) -> Self {
         Self {

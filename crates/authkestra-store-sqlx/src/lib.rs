@@ -510,18 +510,25 @@ macro_rules! impl_opstore_sql {
                 conn: &mut Conn,
                 token: &str,
             ) -> Result<Option<RefreshToken>, authkestra_engine::store::StoreError> {
+            // SQLx's time encoder emits Z for UTC, while older chrono
+            // rows may use +00:00. Normalize before SQLite text comparison.
+            let p2 = $placeholder_fmt(2);
+            let expiry_predicate = if $feature == "sqlite" {
+                format!("replace(expires_at, 'Z', '+00:00') > replace({p2}, 'Z', '+00:00')")
+            } else {
+                format!("expires_at > {p2}")
+            };
             let query = format!(
                 "SELECT token, client_id, identity, scope, expires_at, jkt
                 FROM {schema}oauth_refresh_tokens
-                WHERE token = {p1} AND revoked_at IS NULL AND expires_at > {p2}",
+                WHERE token = {p1} AND revoked_at IS NULL AND {expiry_predicate}",
                 schema = $schema_prefix,
                 p1 = $placeholder_fmt(1),
-                p2 = $placeholder_fmt(2)
             );
 
             let row = sqlx::query(&query)
                 .bind(token)
-                .bind(chrono::Utc::now())
+                .bind(time::OffsetDateTime::now_utc())
                 .fetch_optional(&mut *conn)
                 .await
                 .map_err(|e| {
@@ -563,7 +570,7 @@ macro_rules! impl_opstore_sql {
             );
 
             sqlx::query(&query)
-                .bind(chrono::Utc::now())
+                .bind(time::OffsetDateTime::now_utc())
                 .bind(token)
                 .execute(&mut *conn)
                 .await
@@ -815,7 +822,7 @@ macro_rules! impl_opstore_sql {
         #[cfg(feature = $feature)]
         #[async_trait]
         impl authkestra_op::store::OpStore for SqlxOpStore<$backend> {
-            async fn check_and_record_dpop_jti(&mut self, jti: &str, expires_at: chrono::DateTime<chrono::Utc>) -> Result<bool, authkestra_engine::store::StoreError> {
+            async fn check_and_record_dpop_jti(&mut self, jti: &str, expires_at: time::OffsetDateTime) -> Result<bool, authkestra_engine::store::StoreError> {
                 let mut c = self.conn().await?;
                 let conn = &mut *c;
                 $queries::check_and_record_dpop_jti(conn, jti, expires_at).await
@@ -910,7 +917,7 @@ macro_rules! impl_opstore_sql {
         #[cfg(feature = $feature)]
         #[async_trait]
         impl authkestra_op::store::OpStore for SqlxOpStoreTx<$backend> {
-            async fn check_and_record_dpop_jti(&mut self, jti: &str, expires_at: chrono::DateTime<chrono::Utc>) -> Result<bool, authkestra_engine::store::StoreError> {
+            async fn check_and_record_dpop_jti(&mut self, jti: &str, expires_at: time::OffsetDateTime) -> Result<bool, authkestra_engine::store::StoreError> {
                 $queries::check_and_record_dpop_jti(&mut *self.tx, jti, expires_at).await
             }
         }
@@ -1174,7 +1181,7 @@ impl_opstore_sql! {
     pub(crate) async fn check_and_record_dpop_jti(
         conn: &mut Conn,
         jti: &str,
-        expires_at: chrono::DateTime<chrono::Utc>,
+        expires_at: time::OffsetDateTime,
     ) -> Result<bool, authkestra_engine::store::StoreError> {
         // The qualified `oauth_dpop_jti.expires_at` in the WHERE clause
         // reads the *pre-update* row, so this claims the `jti` only when it
@@ -1186,7 +1193,7 @@ impl_opstore_sql! {
         )
         .bind(jti)
         .bind(expires_at)
-        .bind(chrono::Utc::now())
+        .bind(time::OffsetDateTime::now_utc())
         .execute(&mut *conn)
         .await
         .map_err(|e| authkestra_engine::store::StoreError::Internal(format!("db error: {e}")))?;
@@ -1375,18 +1382,18 @@ impl_opstore_sql! {
     pub(crate) async fn check_and_record_dpop_jti(
         conn: &mut Conn,
         jti: &str,
-        expires_at: chrono::DateTime<chrono::Utc>,
+        expires_at: time::OffsetDateTime,
     ) -> Result<bool, authkestra_engine::store::StoreError> {
         // See the Postgres implementation; SQLite's upsert has the same
         // pre-update read semantics for the qualified column.
         let res = sqlx::query(
             "INSERT INTO authkestra_oauth_dpop_jti (jti, expires_at) VALUES (?1, ?2) \
              ON CONFLICT (jti) DO UPDATE SET expires_at = ?2 \
-             WHERE authkestra_oauth_dpop_jti.expires_at <= ?3",
+             WHERE replace(authkestra_oauth_dpop_jti.expires_at, 'Z', '+00:00') <= replace(?3, 'Z', '+00:00')",
         )
         .bind(jti)
         .bind(expires_at)
-        .bind(chrono::Utc::now())
+        .bind(time::OffsetDateTime::now_utc())
         .execute(&mut *conn)
         .await
         .map_err(|e| authkestra_engine::store::StoreError::Internal(format!("db error: {e}")))?;
@@ -1626,7 +1633,7 @@ impl_opstore_sql! {
     pub(crate) async fn check_and_record_dpop_jti(
         conn: &mut Conn,
         jti: &str,
-        expires_at: chrono::DateTime<chrono::Utc>,
+        expires_at: time::OffsetDateTime,
     ) -> Result<bool, authkestra_engine::store::StoreError> {
         let inserted = sqlx::query(
             "INSERT IGNORE INTO authkestra_oauth_dpop_jti (jti, expires_at) VALUES (?, ?)",
@@ -1652,7 +1659,7 @@ impl_opstore_sql! {
         )
         .bind(expires_at)
         .bind(jti)
-        .bind(chrono::Utc::now())
+        .bind(time::OffsetDateTime::now_utc())
         .execute(&mut *conn)
         .await
         .map_err(|e| authkestra_engine::store::StoreError::Internal(format!("db error: {e}")))?;
@@ -1665,7 +1672,7 @@ impl_opstore_sql! {
 mod postgres_tests {
     use super::*;
     use authkestra_op::code::{AuthorizationCode, AuthorizationCodeStore};
-    use chrono::{Duration, Utc};
+    use time::{Duration, OffsetDateTime};
     use sqlx::postgres::PgPoolOptions;
     use testcontainers::{runners::AsyncRunner, ContainerAsync, ImageExt};
     use testcontainers_modules::postgres::Postgres;
@@ -1725,7 +1732,7 @@ mod postgres_tests {
                 username: None,
                 attributes: std::collections::HashMap::new(),
             },
-            Utc::now() + Duration::try_minutes(10).unwrap(),
+            OffsetDateTime::now_utc() + Duration::minutes(10),
             false,
         );
 
@@ -1790,7 +1797,7 @@ mod postgres_tests {
                 username: None,
                 attributes: std::collections::HashMap::new(),
             },
-            Utc::now() + Duration::try_minutes(10).unwrap(),
+            OffsetDateTime::now_utc() + Duration::minutes(10),
             false,
         );
         store.store_code(code.clone()).await.unwrap();
@@ -1873,7 +1880,7 @@ mod postgres_tests {
             "auth287_client".to_string(),
             test_identity(),
             "openid".to_string(),
-            Utc::now() + Duration::try_days(1).unwrap(),
+            OffsetDateTime::now_utc() + Duration::days(1),
             Some("expected-jkt-thumbprint".to_string()),
         );
         store.store_token(rt).await.unwrap();
@@ -1986,7 +1993,7 @@ mod postgres_tests {
             "pre_existing_client".to_string(),
             test_identity(),
             "openid".to_string(),
-            Utc::now() + Duration::try_days(1).unwrap(),
+            OffsetDateTime::now_utc() + Duration::days(1),
             Some("post-upgrade-jkt".to_string()),
         );
         store
@@ -2007,7 +2014,7 @@ mod postgres_tests {
     async fn test_postgres_dpop_jti_is_claimed_once_and_replay_is_refused() {
         use authkestra_op::store::OpStore;
         let (mut store, _c) = setup_db().await;
-        let expires_at = Utc::now() + Duration::seconds(60);
+        let expires_at = OffsetDateTime::now_utc() + Duration::seconds(60);
 
         assert!(store
             .check_and_record_dpop_jti("jti-291", expires_at)
@@ -2028,12 +2035,12 @@ mod postgres_tests {
         let (mut store, _c) = setup_db().await;
 
         assert!(store
-            .check_and_record_dpop_jti("jti-expired", Utc::now() - Duration::seconds(5))
+            .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() - Duration::seconds(5))
             .await
             .unwrap());
         assert!(
             store
-                .check_and_record_dpop_jti("jti-expired", Utc::now() + Duration::seconds(60))
+                .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() + Duration::seconds(60))
                 .await
                 .unwrap(),
             "an expired jti must be reclaimable"
@@ -2047,7 +2054,7 @@ mod postgres_tests {
     async fn test_postgres_dpop_jti_claim_is_atomic_under_concurrency() {
         use authkestra_op::store::OpStore;
         let (store, _c) = setup_db().await;
-        let expires_at = Utc::now() + Duration::seconds(60);
+        let expires_at = OffsetDateTime::now_utc() + Duration::seconds(60);
 
         let mut set = tokio::task::JoinSet::new();
         for _ in 0..16 {
@@ -2161,7 +2168,7 @@ mod postgres_tests {
 mod sqlite_tests {
     use super::*;
     use authkestra_op::code::{AuthorizationCode, AuthorizationCodeStore};
-    use chrono::{Duration, Utc};
+    use time::{Duration, OffsetDateTime};
     use sqlx::sqlite::SqlitePoolOptions;
 
     async fn setup_db() -> SqlxOpStore<sqlx::Sqlite> {
@@ -2214,7 +2221,7 @@ mod sqlite_tests {
                 username: None,
                 attributes: std::collections::HashMap::new(),
             },
-            Utc::now() + Duration::try_minutes(10).unwrap(),
+            OffsetDateTime::now_utc() + Duration::minutes(10),
             false,
         );
 
@@ -2278,7 +2285,7 @@ mod sqlite_tests {
                 username: None,
                 attributes: std::collections::HashMap::new(),
             },
-            Utc::now() + Duration::try_minutes(10).unwrap(),
+            OffsetDateTime::now_utc() + Duration::minutes(10),
             false,
         );
         store.store_code(code.clone()).await.unwrap();
@@ -2361,7 +2368,7 @@ mod sqlite_tests {
             "auth287_client".to_string(),
             test_identity(),
             "openid".to_string(),
-            Utc::now() + Duration::try_days(1).unwrap(),
+            OffsetDateTime::now_utc() + Duration::days(1),
             Some("expected-jkt-thumbprint".to_string()),
         );
         store.store_token(rt).await.unwrap();
@@ -2466,7 +2473,7 @@ mod sqlite_tests {
             "pre_existing_client".to_string(),
             test_identity(),
             "openid".to_string(),
-            Utc::now() + Duration::try_days(1).unwrap(),
+            OffsetDateTime::now_utc() + Duration::days(1),
             Some("post-upgrade-jkt".to_string()),
         );
         store
@@ -2593,7 +2600,7 @@ mod sqlite_tests {
     async fn test_sqlite_dpop_jti_is_claimed_once_and_replay_is_refused() {
         use authkestra_op::store::OpStore;
         let mut store = setup_db().await;
-        let expires_at = Utc::now() + Duration::seconds(60);
+        let expires_at = OffsetDateTime::now_utc() + Duration::seconds(60);
 
         assert!(
             store
@@ -2621,12 +2628,12 @@ mod sqlite_tests {
         let mut store = setup_db().await;
 
         assert!(store
-            .check_and_record_dpop_jti("jti-expired", Utc::now() - Duration::seconds(1))
+            .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() - Duration::seconds(1))
             .await
             .unwrap());
         assert!(
             store
-                .check_and_record_dpop_jti("jti-expired", Utc::now() + Duration::seconds(60))
+                .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() + Duration::seconds(60))
                 .await
                 .unwrap(),
             "an expired jti must be reclaimable"
@@ -2640,7 +2647,7 @@ mod sqlite_tests {
     async fn test_sqlite_dpop_jti_claim_is_atomic_under_concurrency() {
         use authkestra_op::store::OpStore;
         let store = setup_db().await;
-        let expires_at = Utc::now() + Duration::seconds(60);
+        let expires_at = OffsetDateTime::now_utc() + Duration::seconds(60);
 
         let mut set = tokio::task::JoinSet::new();
         for _ in 0..16 {
@@ -2736,13 +2743,13 @@ mod sqlite_tests {
             "USR446".to_string(),
             "dev_client".to_string(),
             "openid".to_string(),
-            Utc::now() + Duration::seconds(600),
+            OffsetDateTime::now_utc() + Duration::seconds(600),
             DeviceCodeStatus::Pending,
         );
         store.store_device_code(session.clone()).await.unwrap();
 
         let mut polled = session.clone();
-        let poll_ts = Utc::now();
+        let poll_ts = OffsetDateTime::now_utc();
         polled.last_polled_at = Some(poll_ts);
         store
             .update_device_code(polled)
@@ -2770,7 +2777,7 @@ mod sqlite_tests {
         // closed rather than reverting `Approved` to `Pending`.
         let mut stale_pending = after_poll;
         stale_pending.status = DeviceCodeStatus::Pending;
-        stale_pending.last_polled_at = Some(Utc::now());
+        stale_pending.last_polled_at = Some(OffsetDateTime::now_utc());
         assert!(
             store.update_device_code(stale_pending).await.is_err(),
             "a stale Pending poll must not overwrite an Approved device code"
@@ -2792,7 +2799,7 @@ mod sqlite_tests {
 mod mysql_tests {
     use super::*;
     use authkestra_op::code::{AuthorizationCode, AuthorizationCodeStore};
-    use chrono::{Duration, Utc};
+    use time::{Duration, OffsetDateTime};
     use sqlx::mysql::MySqlPoolOptions;
     use testcontainers::{runners::AsyncRunner, ContainerAsync, ImageExt};
     use testcontainers_modules::mysql::Mysql;
@@ -2851,7 +2858,7 @@ mod mysql_tests {
                 username: None,
                 attributes: std::collections::HashMap::new(),
             },
-            Utc::now() + Duration::try_minutes(10).unwrap(),
+            OffsetDateTime::now_utc() + Duration::minutes(10),
             false,
         );
 
@@ -2921,7 +2928,7 @@ mod mysql_tests {
                 username: None,
                 attributes: std::collections::HashMap::new(),
             },
-            Utc::now() + Duration::try_minutes(10).unwrap(),
+            OffsetDateTime::now_utc() + Duration::minutes(10),
             false,
         );
 
@@ -2971,7 +2978,7 @@ mod mysql_tests {
                 username: None,
                 attributes: std::collections::HashMap::new(),
             },
-            Utc::now() + Duration::try_minutes(10).unwrap(),
+            OffsetDateTime::now_utc() + Duration::minutes(10),
             false,
         );
         store.store_code(code.clone()).await.unwrap();
@@ -3054,7 +3061,7 @@ mod mysql_tests {
             "auth287_client".to_string(),
             test_identity(),
             "openid".to_string(),
-            Utc::now() + Duration::try_days(1).unwrap(),
+            OffsetDateTime::now_utc() + Duration::days(1),
             Some("expected-jkt-thumbprint".to_string()),
         );
         store.store_token(rt).await.unwrap();
@@ -3170,7 +3177,7 @@ mod mysql_tests {
             "pre_existing_client".to_string(),
             test_identity(),
             "openid".to_string(),
-            Utc::now() + Duration::try_days(1).unwrap(),
+            OffsetDateTime::now_utc() + Duration::days(1),
             Some("post-upgrade-jkt".to_string()),
         );
         store
@@ -3191,7 +3198,7 @@ mod mysql_tests {
     async fn test_mysql_dpop_jti_is_claimed_once_and_replay_is_refused() {
         use authkestra_op::store::OpStore;
         let (mut store, _c) = setup_db().await;
-        let expires_at = Utc::now() + Duration::seconds(60);
+        let expires_at = OffsetDateTime::now_utc() + Duration::seconds(60);
 
         assert!(store
             .check_and_record_dpop_jti("jti-291", expires_at)
@@ -3212,12 +3219,12 @@ mod mysql_tests {
         let (mut store, _c) = setup_db().await;
 
         assert!(store
-            .check_and_record_dpop_jti("jti-expired", Utc::now() - Duration::seconds(5))
+            .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() - Duration::seconds(5))
             .await
             .unwrap());
         assert!(
             store
-                .check_and_record_dpop_jti("jti-expired", Utc::now() + Duration::seconds(60))
+                .check_and_record_dpop_jti("jti-expired", OffsetDateTime::now_utc() + Duration::seconds(60))
                 .await
                 .unwrap(),
             "an expired jti must be reclaimable"
@@ -3231,7 +3238,7 @@ mod mysql_tests {
     async fn test_mysql_dpop_jti_claim_is_atomic_under_concurrency() {
         use authkestra_op::store::OpStore;
         let (store, _c) = setup_db().await;
-        let expires_at = Utc::now() + Duration::seconds(60);
+        let expires_at = OffsetDateTime::now_utc() + Duration::seconds(60);
 
         let mut set = tokio::task::JoinSet::new();
         for _ in 0..16 {
