@@ -2682,15 +2682,17 @@ mod sqlite_tests {
             .await
             .unwrap());
 
-        let expired: bool = sqlx::query_scalar(
-            "SELECT replace(?1, 'Z', '+00:00') <= replace(?2, 'Z', '+00:00')",
-        )
-        .bind("2025-01-02T03:04:05.5+00:00")
-        .bind("2025-01-02T03:04:05Z")
-        .fetch_one(&store.pool)
-        .await
-        .unwrap();
-        assert!(!expired, "a future fractional timestamp must not be reclaimed");
+        let expired: bool =
+            sqlx::query_scalar("SELECT replace(?1, 'Z', '+00:00') <= replace(?2, 'Z', '+00:00')")
+                .bind("2025-01-02T03:04:05.5+00:00")
+                .bind("2025-01-02T03:04:05Z")
+                .fetch_one(&store.pool)
+                .await
+                .unwrap();
+        assert!(
+            !expired,
+            "a future fractional timestamp must not be reclaimed"
+        );
     }
 
     /// The guarantee the single-statement upsert exists for. A
