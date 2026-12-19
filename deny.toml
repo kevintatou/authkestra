@@ -84,7 +84,7 @@ ignore = [
                          # directly by authkestra's crates and also via sqlx 0.8.6,
                          # diesel 2.3.12, sea-orm 1.1.20 and cedar-policy-core 4.12.0.
                          # authkestra's own direct users are authkestra-actix, -axum,
-                         # -engine, -mcp, -op, -resource, -store-sqlx and the diesel and
+                         # -engine, -op, -resource, -store-sqlx and the diesel and
                          # seaorm examples. Remove once authkestra's own crates and
                          # sqlx/diesel/sea-orm/cedar-policy-core move off chrono, or
                          # chrono is maintained again.
