@@ -729,7 +729,7 @@ async fn test_adversarial_actix_parameter_tampering_variations() {
         .uri("/mcp/approve")
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-authkestra-identity", approver_str.as_str()))
-        .set_json(&json!({ "approval_id": approval_id }))
+        .set_json(json!({ "approval_id": approval_id }))
         .to_request();
     let res = test::call_service(&app, req).await;
     let approval_res: ApprovalResult = test::read_body_json(res).await;
@@ -746,7 +746,7 @@ async fn test_adversarial_actix_parameter_tampering_variations() {
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-session-id", sess_str.as_str()))
         .insert_header(("x-authkestra-identity", caller_str.as_str()))
-        .set_json(&json!({
+        .set_json(json!({
             "jsonrpc": JSONRPC_VERSION,
             "id": 10,
             "method": "tools/call",
@@ -778,7 +778,7 @@ async fn test_adversarial_actix_parameter_tampering_variations() {
         .uri("/mcp/approve")
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-authkestra-identity", approver_str.as_str()))
-        .set_json(&json!({ "approval_id": approval_id }))
+        .set_json(json!({ "approval_id": approval_id }))
         .to_request();
     let res = test::call_service(&app, req).await;
     let approval_res: ApprovalResult = test::read_body_json(res).await;
@@ -794,7 +794,7 @@ async fn test_adversarial_actix_parameter_tampering_variations() {
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-session-id", sess_str.as_str()))
         .insert_header(("x-authkestra-identity", caller_str.as_str()))
-        .set_json(&json!({
+        .set_json(json!({
             "jsonrpc": JSONRPC_VERSION,
             "id": 11,
             "method": "tools/call",
@@ -826,7 +826,7 @@ async fn test_adversarial_actix_parameter_tampering_variations() {
         .uri("/mcp/approve")
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-authkestra-identity", approver_str.as_str()))
-        .set_json(&json!({ "approval_id": approval_id }))
+        .set_json(json!({ "approval_id": approval_id }))
         .to_request();
     let res = test::call_service(&app, req).await;
     let approval_res: ApprovalResult = test::read_body_json(res).await;
@@ -843,7 +843,7 @@ async fn test_adversarial_actix_parameter_tampering_variations() {
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-session-id", sess_str.as_str()))
         .insert_header(("x-authkestra-identity", caller_str.as_str()))
-        .set_json(&json!({
+        .set_json(json!({
             "jsonrpc": JSONRPC_VERSION,
             "id": 12,
             "method": "tools/call",
@@ -875,7 +875,7 @@ async fn test_adversarial_actix_parameter_tampering_variations() {
         .uri("/mcp/approve")
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-authkestra-identity", approver_str.as_str()))
-        .set_json(&json!({ "approval_id": approval_id }))
+        .set_json(json!({ "approval_id": approval_id }))
         .to_request();
     let res = test::call_service(&app, req).await;
     let approval_res: ApprovalResult = test::read_body_json(res).await;
@@ -891,7 +891,7 @@ async fn test_adversarial_actix_parameter_tampering_variations() {
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-session-id", sess_str.as_str()))
         .insert_header(("x-authkestra-identity", caller_str.as_str()))
-        .set_json(&json!({
+        .set_json(json!({
             "jsonrpc": JSONRPC_VERSION,
             "id": 13,
             "method": "tools/call",
@@ -960,7 +960,7 @@ async fn test_adversarial_actix_replay_and_session_binding() {
         .uri("/mcp/approve")
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-authkestra-identity", approver_str.as_str()))
-        .set_json(&json!({ "approval_id": approval_id }))
+        .set_json(json!({ "approval_id": approval_id }))
         .to_request();
     let res = test::call_service(&app, req).await;
     let approval_res: ApprovalResult = test::read_body_json(res).await;
@@ -976,7 +976,7 @@ async fn test_adversarial_actix_replay_and_session_binding() {
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-session-id", "actix-sess-hijacked-attacker"))
         .insert_header(("x-authkestra-identity", caller_str.as_str()))
-        .set_json(&json!({
+        .set_json(json!({
             "jsonrpc": JSONRPC_VERSION,
             "id": 61,
             "method": "tools/call",
@@ -995,7 +995,7 @@ async fn test_adversarial_actix_replay_and_session_binding() {
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-session-id", "actix-sess-bind"))
         .insert_header(("x-authkestra-identity", caller_str.as_str()))
-        .set_json(&json!({
+        .set_json(json!({
             "jsonrpc": JSONRPC_VERSION,
             "id": 62,
             "method": "tools/call",
@@ -1015,7 +1015,7 @@ async fn test_adversarial_actix_replay_and_session_binding() {
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-session-id", "actix-sess-bind"))
         .insert_header(("x-authkestra-identity", caller_str.as_str()))
-        .set_json(&json!({
+        .set_json(json!({
             "jsonrpc": JSONRPC_VERSION,
             "id": 63,
             "method": "tools/call",
@@ -1060,7 +1060,7 @@ async fn test_adversarial_actix_approve_endpoint_adversarial_inputs() {
     let req = test::TestRequest::post()
         .uri("/mcp/approve")
         .insert_header((header::CONTENT_TYPE, "application/json"))
-        .set_json(&json!({ "id": "test-id" }))
+        .set_json(json!({ "id": "test-id" }))
         .to_request();
     let res = test::call_service(&app, req).await;
     assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
@@ -1099,7 +1099,7 @@ async fn test_adversarial_actix_approve_endpoint_adversarial_inputs() {
         .uri("/mcp/approve")
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-authkestra-identity", stale_str.as_str()))
-        .set_json(&json!({ "approval_id": approval_id }))
+        .set_json(json!({ "approval_id": approval_id }))
         .to_request();
     let res = test::call_service(&app, req).await;
     assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
@@ -1113,7 +1113,7 @@ async fn test_adversarial_actix_approve_endpoint_adversarial_inputs() {
         .uri("/mcp/approve")
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-authkestra-identity", non_stepup_str.as_str()))
-        .set_json(&json!({ "approval_id": approval_id }))
+        .set_json(json!({ "approval_id": approval_id }))
         .to_request();
     let res = test::call_service(&app, req).await;
     assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
@@ -1127,7 +1127,7 @@ async fn test_adversarial_actix_approve_endpoint_adversarial_inputs() {
         .uri("/mcp/approve")
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-authkestra-identity", valid_str.as_str()))
-        .set_json(&json!({ "approval_id": approval_id }))
+        .set_json(json!({ "approval_id": approval_id }))
         .to_request();
     let res = test::call_service(&app, req).await;
     assert_eq!(res.status(), StatusCode::OK);
@@ -1137,7 +1137,7 @@ async fn test_adversarial_actix_approve_endpoint_adversarial_inputs() {
         .uri("/mcp/approve")
         .insert_header((header::CONTENT_TYPE, "application/json"))
         .insert_header(("x-authkestra-identity", valid_str.as_str()))
-        .set_json(&json!({ "approval_id": approval_id }))
+        .set_json(json!({ "approval_id": approval_id }))
         .to_request();
     let res = test::call_service(&app, req).await;
     assert_eq!(res.status(), StatusCode::NOT_FOUND);
