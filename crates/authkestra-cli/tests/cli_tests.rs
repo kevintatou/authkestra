@@ -733,6 +733,12 @@ fn templates_cover_redis_placeholder_sql_migrations_session_expiry_op_state_and_
             capabilities: vec![Capability::Op, Capability::Mcp],
         };
         let auth = render_auth_rs(&cfg);
+        let cargo = render_cargo_toml("demo-app", &cfg, None);
+        assert!(!cargo.contains("chrono"));
+        assert!(cargo.contains("time = \"0.3\""));
+        assert!(!auth.contains("chrono::"));
+        assert!(auth.contains("session.expires_at.unix_timestamp()"));
+        assert!(auth.contains("time::OffsetDateTime::now_utc()"));
         assert!(auth.contains("cred_store.migrate().await?;"));
         assert!(auth.contains(del_expired));
         assert!(!auth.contains("self.delete_session(id)"));
